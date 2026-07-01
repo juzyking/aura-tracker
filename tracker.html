@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Аура</title>
+<style>
+  :root{
+    --ink:#141414;--paper:#edeae3;--line:#3a3a37;--muted:#8a8a82;
+    --accent:#6b8f71;--accent-dim:#3f5a44;--glow:#6b8f71;
+    --relapse:#7a3c34;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html{background:var(--ink);}
+  body{margin:0;padding:0;color:var(--paper);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    min-height:100vh;background:var(--ink);transition:background 0.9s ease;}
+  .wrap{max-width:480px;margin:0 auto;padding:24px 20px 100px;}
+
+  .top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;}
+  .title{font-size:14px;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);font-weight:600;}
+  .date{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;}
+
+  .mecho{font-size:13px;line-height:1.5;color:var(--accent);transition:color 0.9s ease;
+    border-left:2px solid var(--accent-dim);padding-left:12px;margin:0 0 22px;min-height:20px;}
+
+  .page{display:none;}
+  .page.active{display:block;}
+
+  .auraStage{display:flex;flex-direction:column;align-items:center;margin:6px 0 4px;}
+  .auraWrap{width:230px;height:230px;position:relative;}
+  .auraWrap svg{width:100%;height:100%;overflow:visible;}
+  .breathe{animation:breathe 5s ease-in-out infinite;transform-origin:center;}
+  .ring{transform-box:fill-box;transform-origin:center;animation:ringPulse 4s ease-in-out infinite;}
+  .particles{transform-origin:115px 115px;animation:spin 16s linear infinite;}
+  .core{animation:coreGlow 4s ease-in-out infinite;}
+  .auraNum{font-family:"SF Mono","Courier New",monospace;font-weight:700;fill:var(--paper);font-size:62px;text-anchor:middle;dominant-baseline:central;}
+  .auraSub{fill:var(--muted);font-size:12px;text-anchor:middle;text-transform:uppercase;letter-spacing:0.1em;}
+  @keyframes breathe{0%,100%{transform:scale(1);}50%{transform:scale(1.035);}}
+  @keyframes ringPulse{0%,100%{opacity:0.25;}50%{opacity:0.7;}}
+  @keyframes coreGlow{0%,100%{opacity:0.9;}50%{opacity:1;}}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  .levelName{font-size:19px;font-weight:700;letter-spacing:0.04em;margin-top:8px;color:var(--accent);transition:color 0.9s ease;}
+  .levelSub{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-top:4px;}
+  .nextLevel{font-size:12.5px;color:var(--muted);margin:14px 0 26px;text-align:center;}
+  .nextLevel b{color:var(--paper);}
+  .levelBarWrap{width:200px;height:5px;background:#2a2a27;border-radius:3px;margin:10px auto 0;overflow:hidden;}
+  .levelBar{height:100%;background:var(--accent);transition:width 0.6s ease, background 0.9s ease;}
+
+  .bigStats{display:flex;gap:12px;margin-bottom:24px;}
+  .bigStat{flex:1;border:1px solid var(--line);border-radius:6px;padding:18px 10px;text-align:center;}
+  .bigStat-num{font-family:"SF Mono","Courier New",monospace;font-size:34px;font-weight:700;line-height:1;}
+  .bigStat-label{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;margin-top:8px;}
+  .bigStat.push .bigStat-num{color:var(--accent);transition:color 0.9s ease;}
+
+  .markBtn{display:block;width:100%;padding:22px;margin-bottom:8px;background:var(--accent-dim);color:var(--paper);
+    border:1px solid var(--accent);border-radius:4px;font-size:17px;font-weight:600;letter-spacing:0.02em;cursor:pointer;
+    transition:background 0.4s ease, border-color 0.9s ease, transform 0.08s ease;}
+  .markBtn:active{transform:scale(0.985);filter:brightness(1.2);}
+  .undoRow{display:flex;justify-content:flex-end;}
+  .undoBtn{background:none;border:none;color:var(--muted);font-size:12.5px;text-decoration:underline;cursor:pointer;padding:4px;}
+  .slipRow{display:flex;justify-content:center;margin-top:16px;}
+  .slipBtn{background:none;border:none;color:var(--muted);font-size:12px;text-decoration:underline;cursor:pointer;padding:6px;opacity:0.7;}
+
+  .sectionLabel{font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);margin:0 0 10px;}
+
+  /* calendar */
+  .calHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+  .calMonth{font-size:16px;font-weight:600;text-transform:capitalize;}
+  .calNav{background:none;border:1px solid var(--line);color:var(--paper);width:40px;height:40px;border-radius:8px;font-size:20px;line-height:1;cursor:pointer;}
+  .calNav:active{background:#242422;}
+  .calGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;}
+  .calWd{text-align:center;font-size:11px;color:var(--muted);text-transform:uppercase;padding-bottom:6px;}
+  .calCell{aspect-ratio:1;border-radius:8px;border:1px solid transparent;display:flex;align-items:center;justify-content:center;
+    font-size:14px;font-family:"SF Mono","Courier New",monospace;cursor:pointer;position:relative;color:var(--paper);background:#242422;}
+  .calCell.blank{background:transparent;cursor:default;}
+  .calCell.future{opacity:0.28;cursor:not-allowed;background:#1c1c1a;}
+  .calCell.today{border-color:var(--accent);}
+  .calCell.relapse{background:var(--relapse);color:#f0d8d2;}
+  .calDot{width:5px;height:5px;border-radius:50%;position:absolute;bottom:6px;left:50%;transform:translateX(-50%);}
+  .calDot.activity{background:var(--accent);}
+  .calLegend{display:flex;gap:16px;flex-wrap:wrap;margin-top:18px;font-size:11.5px;color:var(--muted);}
+  .calLegend .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle;}
+  .dot.relapse{background:var(--relapse);}
+  .dot.activity{background:var(--accent);}
+  .dot.todayd{background:transparent;border:1.5px solid var(--accent);}
+  .calHint{font-size:12px;color:var(--muted);margin-top:16px;line-height:1.55;}
+  .calSummary{display:flex;gap:12px;margin-bottom:22px;}
+  .calSum{flex:1;border:1px solid var(--line);border-radius:6px;padding:14px 8px;text-align:center;}
+  .calSum-num{font-family:"SF Mono","Courier New",monospace;font-size:22px;font-weight:700;}
+  .calSum-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;margin-top:6px;}
+
+  .dividend{border:1px solid var(--accent-dim);border-radius:6px;padding:18px 20px;margin-bottom:28px;transition:border-color 0.9s ease;}
+  .dividend-text{font-size:14px;line-height:1.5;}
+  .dividend-num{color:var(--accent);font-weight:700;font-family:"SF Mono","Courier New",monospace;transition:color 0.9s ease;}
+
+  .stats3{display:flex;margin:0 0 28px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);}
+  .stat{flex:1;padding:16px 4px;text-align:center;}
+  .stat:not(:last-child){border-right:1px solid var(--line);}
+  .stat-num{font-family:"SF Mono","Courier New",monospace;font-size:23px;font-weight:600;line-height:1;}
+  .stat-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;margin-top:6px;}
+
+  .ladder{margin-bottom:30px;}
+  .lvRow{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);}
+  .lvDot{width:14px;height:14px;border-radius:50%;flex-shrink:0;border:1.5px solid var(--line);}
+  .lvName{flex:1;font-size:13.5px;}
+  .lvDays{font-family:"SF Mono","Courier New",monospace;font-size:12px;color:var(--muted);}
+  .lvRow.reached .lvName{color:var(--paper);}
+  .lvRow.locked .lvName{color:var(--muted);}
+  .lvRow.current{background:rgba(255,255,255,0.04);margin:0 -10px;padding-left:10px;padding-right:10px;border-radius:4px;}
+  .lvRow.current .lvName{font-weight:700;}
+
+  .records{border-top:1px solid var(--line);margin-bottom:30px;}
+  .recRow{display:flex;justify-content:space-between;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line);}
+  .recName{font-size:13.5px;color:var(--muted);}
+  .recVal{font-family:"SF Mono","Courier New",monospace;font-size:14px;font-weight:600;}
+
+  .timemap{margin-bottom:30px;}
+  .tmRow{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
+  .tmLabel{width:88px;font-size:12.5px;color:var(--paper);flex-shrink:0;}
+  .tmBarWrap{flex:1;background:#2a2a27;border-radius:3px;height:20px;overflow:hidden;}
+  .tmBar{height:100%;background:var(--accent-dim);border-right:2px solid var(--accent);min-width:0;transition:width 0.3s ease;}
+  .tmVal{width:34px;text-align:right;font-family:"SF Mono","Courier New",monospace;font-size:12.5px;color:var(--muted);flex-shrink:0;}
+
+  .months{border-top:1px solid var(--line);margin-bottom:30px;}
+  .monthRow{display:flex;justify-content:space-between;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line);}
+  .monthName{font-size:13.5px;}
+  .monthRight{display:flex;gap:14px;align-items:baseline;}
+  .monthTotal{font-family:"SF Mono","Courier New",monospace;font-size:15px;font-weight:600;}
+  .monthMeta{font-size:11px;color:var(--muted);}
+
+  .log{border-top:1px solid var(--line);}
+  .entry{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line);font-family:"SF Mono","Courier New",monospace;font-size:13px;}
+  .entry-left{display:flex;gap:10px;}
+  .entry-date{color:var(--paper);}
+  .entry-time{color:var(--muted);}
+  .entry-count{color:var(--accent);font-weight:600;transition:color 0.9s ease;}
+  .empty{color:var(--muted);font-size:13.5px;padding:18px 0;text-align:center;}
+
+  .clearRow{margin-top:34px;text-align:center;}
+  .clearBtn{background:none;border:none;color:var(--muted);font-size:12px;text-decoration:underline;cursor:pointer;opacity:0.6;}
+
+  .tabbar{position:fixed;left:0;right:0;bottom:0;background:#1d1d1b;border-top:1px solid var(--line);display:flex;max-width:480px;margin:0 auto;}
+  .tab{flex:1;padding:14px 4px calc(14px + env(safe-area-inset-bottom));text-align:center;background:none;border:none;color:var(--muted);font-size:11.5px;font-weight:600;letter-spacing:0.03em;text-transform:uppercase;cursor:pointer;transition:box-shadow 0.4s ease;}
+  .tab.active{color:var(--paper);box-shadow:inset 0 2px 0 var(--accent);}
+
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:none;align-items:flex-end;justify-content:center;z-index:50;}
+  .overlay.open{display:flex;}
+  .sheet{width:100%;max-width:480px;background:#1d1d1b;border-top:1px solid var(--line);border-radius:14px 14px 0 0;padding:24px 20px calc(32px + env(safe-area-inset-bottom));}
+  .sheetTitle{font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:18px;text-align:center;}
+  .numInputRow{display:flex;align-items:center;justify-content:center;gap:18px;margin-bottom:22px;}
+  .stepBtn{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:#2a2a27;color:var(--paper);font-size:22px;line-height:1;cursor:pointer;}
+  .stepBtn:active{background:var(--accent-dim);}
+  .numInput{width:100px;text-align:center;font-family:"SF Mono","Courier New",monospace;font-size:36px;font-weight:700;background:transparent;border:none;color:var(--paper);-moz-appearance:textfield;}
+  .numInput::-webkit-outer-spin-button,.numInput::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+  .presets{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:24px;}
+  .presetBtn{padding:9px 14px;border-radius:20px;border:1px solid var(--line);background:#2a2a27;color:var(--paper);font-size:13.5px;cursor:pointer;}
+  .presetBtn.active{background:var(--accent-dim);border-color:var(--accent);}
+  .sheetActions{display:flex;gap:10px;}
+  .sheetBtn{flex:1;padding:16px;border-radius:4px;font-size:15px;font-weight:600;cursor:pointer;border:1px solid var(--line);}
+  .sheetSave{background:var(--accent-dim);border-color:var(--accent);color:var(--paper);}
+  .sheetCancel{background:none;color:var(--muted);}
+
+  .toast{position:fixed;left:50%;top:24px;transform:translateX(-50%) translateY(-160%);background:var(--accent);color:#10160c;padding:14px 24px;border-radius:30px;font-size:14px;font-weight:700;z-index:80;transition:transform 0.45s cubic-bezier(.2,.9,.3,1), background 0.9s ease;box-shadow:0 10px 30px rgba(0,0,0,0.5);max-width:90%;text-align:center;}
+  .toast.show{transform:translateX(-50%) translateY(0);}
+
+  @media (prefers-reduced-motion: reduce){.breathe,.ring,.particles,.core{animation:none !important;}body{transition:none;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <div class="title" id="pageTitle">Аура</div>
+    <div class="date" id="today"></div>
+  </div>
+
+  <div class="mecho" id="mecho"></div>
+
+  <!-- HOME -->
+  <div class="page active" id="pageHome">
+    <div class="auraStage">
+      <div class="auraWrap" id="auraWrap"></div>
+      <div class="levelName" id="levelName">Уголёк</div>
+      <div class="levelSub" id="levelSub">дней без срыва</div>
+      <div class="levelBarWrap"><div class="levelBar" id="levelBar" style="width:0%"></div></div>
+    </div>
+    <div class="nextLevel" id="nextLevel"></div>
+    <div class="bigStats">
+      <div class="bigStat impulse"><div class="bigStat-num" id="todayImpulses">0</div><div class="bigStat-label">импульсов сегодня</div></div>
+      <div class="bigStat push"><div class="bigStat-num" id="todayPushups">0</div><div class="bigStat-label">отжиманий сегодня</div></div>
+    </div>
+    <button class="markBtn" id="markBtn">Отметить</button>
+    <div class="undoRow"><button class="undoBtn" id="undoBtn">отменить последнюю</button></div>
+    <div class="slipRow"><button class="slipBtn" id="slipBtn">отметить срыв сегодня</button></div>
+  </div>
+
+  <!-- CALENDAR -->
+  <div class="page" id="pageCal">
+    <div class="calSummary">
+      <div class="calSum"><div class="calSum-num" id="calStreak">0</div><div class="calSum-label">дней без срыва</div></div>
+      <div class="calSum"><div class="calSum-num" id="calRelapses">0</div><div class="calSum-label">срывов всего</div></div>
+    </div>
+    <div class="calHead">
+      <button class="calNav" id="calPrev">‹</button>
+      <div class="calMonth" id="calMonthLabel"></div>
+      <button class="calNav" id="calNext">›</button>
+    </div>
+    <div class="calGrid" id="calWeekdays"></div>
+    <div class="calGrid" id="calDays"></div>
+    <div class="calLegend">
+      <span><i class="dot relapse"></i>срыв</span>
+      <span><i class="dot activity"></i>есть отжимания</span>
+      <span><i class="dot todayd"></i>сегодня</span>
+    </div>
+    <div class="calHint">Нажми на день, чтобы отметить или снять срыв. Серия и аура пересчитаются от последнего срыва. Будущие дни заблокированы — воздержание засчитывается только за реально прошедшие дни.</div>
+  </div>
+
+  <!-- STATS -->
+  <div class="page" id="pageStats">
+    <div class="dividend"><div class="dividend-text" id="dividendText">Пока пусто — но каждый импульс превратится в отжимания.</div></div>
+    <div class="stats3">
+      <div class="stat"><div class="stat-num" id="totalImpulses">0</div><div class="stat-label">импульсов всего</div></div>
+      <div class="stat"><div class="stat-num" id="monthPushups">0</div><div class="stat-label">отжим. за месяц</div></div>
+      <div class="stat"><div class="stat-num" id="totalPushups">0</div><div class="stat-label">отжим. всего</div></div>
+    </div>
+    <div class="sectionLabel">Уровни ауры (по текущей серии)</div>
+    <div class="ladder" id="ladder"></div>
+    <div class="sectionLabel">Рекорды</div>
+    <div class="records" id="records"></div>
+    <div class="sectionLabel">Когда бьют импульсы</div>
+    <div class="timemap" id="timemap"></div>
+    <div class="sectionLabel">По месяцам</div>
+    <div class="months" id="months"></div>
+    <div class="sectionLabel">Журнал событий</div>
+    <div class="log" id="log"></div>
+    <div class="clearRow"><button class="clearBtn" id="clearBtn">очистить всё</button></div>
+  </div>
+
+</div>
+
+<div class="tabbar">
+  <button class="tab active" id="tabHome">Главная</button>
+  <button class="tab" id="tabCal">Календарь</button>
+  <button class="tab" id="tabStats">Статистика</button>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="sheet">
+    <div class="sheetTitle">Сколько отжиманий?</div>
+    <div class="numInputRow">
+      <button class="stepBtn" id="stepDown">–</button>
+      <input class="numInput" id="numInput" type="number" inputmode="numeric" value="15" min="1">
+      <button class="stepBtn" id="stepUp">+</button>
+    </div>
+    <div class="presets" id="presets"></div>
+    <div class="sheetActions">
+      <button class="sheetBtn sheetCancel" id="sheetCancel">Отмена</button>
+      <button class="sheetBtn sheetSave" id="sheetSave">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY='resist-log-entries';
+const LAST_KEY='resist-log-last-count';
+const STREAK_START_KEY='resist-streak-start';
+const TRACK_START_KEY='resist-track-start';
+const RELAPSE_KEY='resist-relapses';
+const BEST_STREAK_KEY='resist-streak-best';
+const LVL_ACK_KEY='resist-level-ack';
+
+const LEVELS=[
+  {d:0,name:'Уголёк',accent:'#8a8a82',dim:'#45453f',rings:1,parts:0},
+  {d:1,name:'Искра',accent:'#c9a24b',dim:'#6e5827',rings:2,parts:3},
+  {d:3,name:'Пламя',accent:'#d97a3c',dim:'#7a4220',rings:2,parts:5},
+  {d:5,name:'Аура',accent:'#6b8f71',dim:'#3f5a44',rings:3,parts:6},
+  {d:7,name:'Поток',accent:'#5bb39a',dim:'#2f6354',rings:3,parts:8},
+  {d:10,name:'Заряд',accent:'#4fa9c9',dim:'#2a5e70',rings:4,parts:10},
+  {d:14,name:'Сияние',accent:'#5fc6e6',dim:'#2f6f82',rings:4,parts:12},
+  {d:21,name:'Шторм',accent:'#8a9cf0',dim:'#454f86',rings:5,parts:14},
+  {d:30,name:'Восхождение',accent:'#b48ef0',dim:'#5b4786',rings:5,parts:16},
+  {d:50,name:'Трансцендент',accent:'#e0a6f0',dim:'#6e4f86',rings:6,parts:18},
+  {d:100,name:'Предел',accent:'#ece9e0',dim:'#9a9890',rings:7,parts:22}
+];
+
+const PRESETS=[10,15,20,25,30,40];
+const MONTHS_RU=['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
+const MECHO_LINES=[
+  'Тяга — это волна. Подожди пару минут, не корми её — и она спадёт сама.',
+  'Каждый раз, когда ты отступаешь от импульса, мозг чуть-чуть переучивается. Это работает, даже когда не чувствуется.',
+  'Ты не борешься с собой. Ты учишь себя новому.',
+  'Сорваться — не значит провалиться. Значит, в следующий раз просто попробуешь снова.',
+  'То, что ты вообще это считаешь, — уже половина дела.',
+  'Импульс громкий, но короткий. Ты — нет.',
+  'Не обязательно чувствовать силу. Достаточно сделать одно отжимание.',
+  'Сегодня тяжело — и ты всё равно открыл это. Это уже выбор.',
+  'Маленькие победы складываются. Вот, ты их тут видишь.',
+  'Тяга обещает облегчение, но оставляет пустоту. Ты это уже знаешь.',
+  'Один импульс за раз. Больше ничего сейчас не нужно.',
+  'Ты делаешь трудную вещь. Спокойно, без надрыва — просто делаешь.',
+  'Каждая метка здесь — момент, когда ты выбрал себя.',
+  'Дискомфорт пройдёт. А привычка убегать от него останется, если её кормить.',
+  'Не идеально. Просто чаще, чем вчера. Этого достаточно.',
+  'Ты не один в этом. Прямо сейчас через то же самое проходит много людей.',
+  'Сила — это не «не хотеть». Сила — захотеть и всё равно встать отжиматься.',
+  'Мозг учится: тяга — это не награда, а нагрузка. Со временем она становится тише.',
+  'Ты буквально превращаешь слабость в силу: импульс становится отжиманиями.',
+  'Будь к себе как к другу, который старается. Потому что ты и есть он.',
+  'Прогресс не линейный. Один плохой день не стирает хорошие недели.',
+  'Это не про совершенство. Это про то, чтобы возвращаться снова и снова.',
+  'Тебе сейчас трудно — и ты всё равно здесь. Запомни это про себя.',
+  'Каждый отказ делает следующий чуть легче. Ты прокладываешь себе дорогу.',
+  'Импульс пройдёт через тебя, как и сотни прошлых. А ты останешься.',
+  'Ты не должен быть идеальным сегодня. Просто будь на шаг честнее с собой.'
+];
+
+let entries=[];
+let calY, calM;
+
+function fmtDate(d){return d.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'});}
+function fmtTime(d){return d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});}
+function dayKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function isToday(d){const t=new Date();return d.getDate()===t.getDate()&&d.getMonth()===t.getMonth()&&d.getFullYear()===t.getFullYear();}
+function isThisMonth(d){const t=new Date();return d.getMonth()===t.getMonth()&&d.getFullYear()===t.getFullYear();}
+function monthKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
+function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function parseYMD(s){const p=s.split('-').map(Number);return new Date(p[0],p[1]-1,p[2]);}
+function midnight(){const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate());}
+function pluralDays(n){const a=Math.abs(n)%100,b=a%10;if(a>10&&a<20)return'дней';if(b===1)return'день';if(b>1&&b<5)return'дня';return'дней';}
+function hexToRgba(hex,a){const h=hex.replace('#','');return`rgba(${parseInt(h.substring(0,2),16)},${parseInt(h.substring(2,4),16)},${parseInt(h.substring(4,6),16)},${a})`;}
+
+function getRelapses(){try{const r=JSON.parse(localStorage.getItem(RELAPSE_KEY)||'[]');return [...new Set(r)].sort();}catch(e){return [];}}
+function saveRelapses(arr){localStorage.setItem(RELAPSE_KEY,JSON.stringify([...new Set(arr)].sort()));}
+function toggleRelapse(dstr){
+  // block future dates
+  if(parseYMD(dstr) > midnight()) return;
+  let r=getRelapses();
+  if(r.includes(dstr)) r=r.filter(x=>x!==dstr); else r.push(dstr);
+  saveRelapses(r);
+}
+function trackStart(){
+  let t=localStorage.getItem(TRACK_START_KEY);
+  if(!t){ t=localStorage.getItem(STREAK_START_KEY)||ymd(new Date()); localStorage.setItem(TRACK_START_KEY,t); }
+  return t;
+}
+function getStreak(){
+  const today=midnight();
+  const r=getRelapses();
+  if(r.length){
+    const last=parseYMD(r[r.length-1]);
+    const diff=Math.round((today-last)/86400000);
+    return diff<0?0:diff;
+  }
+  const s=parseYMD(trackStart());
+  const diff=Math.round((today-s)/86400000);
+  return diff<0?0:diff+1;
+}
+function getBest(cur){let best=parseInt(localStorage.getItem(BEST_STREAK_KEY),10)||0;if(cur>best){best=cur;localStorage.setItem(BEST_STREAK_KEY,String(best));}return best;}
+function levelForStreak(s){let idx=0;for(let i=0;i<LEVELS.length;i++){if(s>=LEVELS[i].d)idx=i;}return {...LEVELS[idx],idx};}
+
+function markSlipToday(){
+  const t=ymd(new Date());
+  if(getRelapses().includes(t)){showToast('Сегодня уже отмечен как срыв');return;}
+  if(!confirm('Отметить сегодня как срыв? Аура потускнеет и серия начнётся заново.\n\nЭто не провал — ты просто продолжаешь дальше.'))return;
+  toggleRelapse(t);render();
+}
+
+let toastTimer=null;
+function showToast(text){const t=document.getElementById('toast');t.textContent=text;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),4200);}
+
+function applyTheme(lvl){
+  const root=document.documentElement.style;
+  root.setProperty('--accent',lvl.accent);root.setProperty('--accent-dim',lvl.dim);root.setProperty('--glow',lvl.accent);
+  document.body.style.background=`radial-gradient(150% 75% at 50% -8%, ${hexToRgba(lvl.accent,0.18)}, var(--ink) 62%)`;
+}
+
+function buildAura(lvl,streak){
+  const cx=115,cy=115,accent=lvl.accent,blur=4+lvl.idx*3.5;
+  let svg=`<svg viewBox="0 0 230 230" aria-hidden="true"><defs><radialGradient id="coreGrad" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="${accent}" stop-opacity="0.95"/><stop offset="55%" stop-color="${accent}" stop-opacity="0.35"/><stop offset="100%" stop-color="${accent}" stop-opacity="0"/></radialGradient></defs><g class="breathe">`;
+  for(let i=0;i<lvl.rings;i++){
+    const r=58+i*16,op=(0.5-i*0.05).toFixed(2),dur=(3.2+i*0.6).toFixed(1);
+    svg+=`<circle class="ring" cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${accent}" stroke-width="${(1.6-i*0.12).toFixed(2)}" opacity="${op}" style="animation-duration:${dur}s;animation-delay:${(i*0.3).toFixed(1)}s"/>`;
+  }
+  if(lvl.parts>0){
+    svg+=`<g class="particles" style="animation-duration:${(20-lvl.idx)}s">`;
+    for(let i=0;i<lvl.parts;i++){
+      const ang=(i/lvl.parts)*Math.PI*2,px=(cx+Math.cos(ang)*92).toFixed(1),py=(cy+Math.sin(ang)*92).toFixed(1),rad=(1.6+Math.random()*1.6).toFixed(1);
+      svg+=`<circle cx="${px}" cy="${py}" r="${rad}" fill="${accent}" opacity="0.85"/>`;
+    }
+    svg+=`</g>`;
+  }
+  svg+=`<circle class="core" cx="${cx}" cy="${cy}" r="70" fill="url(#coreGrad)" style="filter:drop-shadow(0 0 ${blur}px ${accent})"/>`;
+  svg+=`<circle cx="${cx}" cy="${cy}" r="48" fill="${hexToRgba(accent,0.16)}" stroke="${accent}" stroke-width="1.4" opacity="0.9"/>`;
+  svg+=`<text class="auraNum" x="${cx}" y="${cy-4}">${streak}</text><text class="auraSub" x="${cx}" y="${cy+26}">${pluralDays(streak)}</text></g></svg>`;
+  return svg;
+}
+
+function renderCalendar(){
+  const wd=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+  document.getElementById('calWeekdays').innerHTML=wd.map(w=>`<div class="calWd">${w}</div>`).join('');
+  document.getElementById('calMonthLabel').textContent=MONTHS_RU[calM]+' '+calY;
+  const relapses=new Set(getRelapses());
+  const activeDays=new Set(entries.map(e=>dayKey(new Date(e.ts))));
+  const today=midnight(), todayStr=ymd(today);
+  const firstDow=(new Date(calY,calM,1).getDay()+6)%7;
+  const daysIn=new Date(calY,calM+1,0).getDate();
+  const daysEl=document.getElementById('calDays');
+  daysEl.innerHTML='';
+  for(let i=0;i<firstDow;i++){const b=document.createElement('div');b.className='calCell blank';daysEl.appendChild(b);}
+  for(let d=1;d<=daysIn;d++){
+    const dateObj=new Date(calY,calM,d), dstr=ymd(dateObj), isFuture=dateObj>today;
+    const cell=document.createElement('div');
+    cell.className='calCell'+(isFuture?' future':'')+(relapses.has(dstr)?' relapse':'')+(dstr===todayStr?' today':'');
+    let inner=`<span>${d}</span>`;
+    if(activeDays.has(dstr)&&!relapses.has(dstr))inner+=`<span class="calDot activity"></span>`;
+    cell.innerHTML=inner;
+    if(!isFuture){cell.addEventListener('click',()=>{toggleRelapse(dstr);render();});}
+    daysEl.appendChild(cell);
+  }
+  document.getElementById('calStreak').textContent=getStreak();
+  document.getElementById('calRelapses').textContent=relapses.size;
+}
+
+function render(){
+  document.getElementById('today').textContent=fmtDate(new Date());
+  const streak=getStreak(), best=getBest(streak), lvl=levelForStreak(streak), bestLvl=levelForStreak(best);
+
+  applyTheme(lvl);
+  document.getElementById('auraWrap').innerHTML=buildAura(lvl,streak);
+  document.getElementById('levelName').textContent=lvl.name;
+
+  const next=LEVELS.find(l=>l.d>streak);
+  const nlEl=document.getElementById('nextLevel'), barEl=document.getElementById('levelBar');
+  if(next){
+    const span=next.d-lvl.d, done=streak-lvl.d, pct=Math.max(4,Math.min(100,Math.round((done/span)*100)));
+    barEl.style.width=pct+'%';
+    const remaining=next.d-streak;
+    nlEl.innerHTML=`До уровня «<b>${next.name}</b>» — ещё ${remaining} ${pluralDays(remaining)}`;
+  }else{barEl.style.width='100%';nlEl.textContent='Максимальный уровень. Предел.';}
+
+  const acked=parseInt(localStorage.getItem(LVL_ACK_KEY),10);const ackVal=isNaN(acked)?-1:acked;
+  if(lvl.idx>ackVal&&lvl.idx>0)showToast('★ Новый уровень: '+lvl.name);
+  localStorage.setItem(LVL_ACK_KEY,String(lvl.idx));
+
+  const todayEntries=entries.filter(e=>isToday(new Date(e.ts)));
+  document.getElementById('todayImpulses').textContent=todayEntries.length;
+  document.getElementById('todayPushups').textContent=todayEntries.reduce((s,e)=>s+e.count,0);
+
+  const totalImpulses=entries.length, totalPushups=entries.reduce((s,e)=>s+e.count,0);
+  const monthPushups=entries.filter(e=>isThisMonth(new Date(e.ts))).reduce((s,e)=>s+e.count,0);
+  document.getElementById('totalImpulses').textContent=totalImpulses;
+  document.getElementById('monthPushups').textContent=monthPushups;
+  document.getElementById('totalPushups').textContent=totalPushups;
+
+  const dEl=document.getElementById('dividendText');
+  if(totalPushups>0)dEl.innerHTML=`Ты превратил <span class="dividend-num">${totalImpulses}</span> импульсов в <span class="dividend-num">${totalPushups}</span> отжиманий.`;
+  else dEl.textContent='Пока пусто — но каждый импульс превратится в отжимания.';
+
+  // ladder
+  const ladEl=document.getElementById('ladder');ladEl.innerHTML='';
+  LEVELS.forEach((lv,i)=>{
+    const reached=streak>=lv.d;
+    const row=document.createElement('div');
+    row.className='lvRow '+(reached?'reached':'locked')+(i===lvl.idx?' current':'');
+    row.innerHTML=`<span class="lvDot" style="${reached?`background:${lv.accent};border-color:${lv.accent};`:''}"></span><span class="lvName">${lv.name}</span><span class="lvDays">${lv.d===0?'старт':lv.d+' '+pluralDays(lv.d)}</span>`;
+    ladEl.appendChild(row);
+  });
+
+  // records
+  const recEl=document.getElementById('records');recEl.innerHTML='';
+  const recs=[['Лучшая серия','<b>'+best+' '+pluralDays(best)+'</b>'],['Лучшая форма',bestLvl.name]];
+  if(entries.length){
+    const byDay={};entries.forEach(e=>{const k=dayKey(new Date(e.ts));if(!byDay[k])byDay[k]={push:0,imp:0};byDay[k].push+=e.count;byDay[k].imp+=1;});
+    const days=Object.values(byDay);
+    recs.push(['Лучший день (отжимания)',Math.max(...days.map(d=>d.push))]);
+    recs.push(['Среднее в активный день',Math.round(totalPushups/days.length)]);
+    recs.push(['Максимум за подход',Math.max(...entries.map(e=>e.count))]);
+    recs.push(['Активных дней',days.length]);
+  }
+  recs.forEach(([n,v])=>{const row=document.createElement('div');row.className='recRow';row.innerHTML=`<span class="recName">${n}</span><span class="recVal">${v}</span>`;recEl.appendChild(row);});
+
+  // timemap
+  const tmEl=document.getElementById('timemap');tmEl.innerHTML='';
+  if(!entries.length)tmEl.innerHTML='<div class="empty">Пока пусто</div>';
+  else{
+    const buckets=[{label:'Утро 6–12',from:6,to:12,n:0},{label:'День 12–18',from:12,to:18,n:0},{label:'Вечер 18–24',from:18,to:24,n:0},{label:'Ночь 0–6',from:0,to:6,n:0}];
+    entries.forEach(e=>{const h=new Date(e.ts).getHours();const b=buckets.find(b=>h>=b.from&&h<b.to);if(b)b.n+=1;});
+    const maxN=Math.max(...buckets.map(b=>b.n),1);
+    buckets.forEach(b=>{const pct=Math.round((b.n/maxN)*100);const row=document.createElement('div');row.className='tmRow';row.innerHTML=`<span class="tmLabel">${b.label}</span><span class="tmBarWrap"><span class="tmBar" style="width:${b.n>0?Math.max(pct,4):0}%"></span></span><span class="tmVal">${b.n}</span>`;tmEl.appendChild(row);});
+  }
+
+  // months
+  const monthsEl=document.getElementById('months');monthsEl.innerHTML='';
+  if(!entries.length)monthsEl.innerHTML='<div class="empty">Пока пусто</div>';
+  else{
+    const byMonth={};entries.forEach(e=>{const d=new Date(e.ts);const k=monthKey(d);if(!byMonth[k])byMonth[k]={total:0,count:0,y:d.getFullYear(),m:d.getMonth()};byMonth[k].total+=e.count;byMonth[k].count+=1;});
+    Object.keys(byMonth).sort().reverse().forEach(k=>{const info=byMonth[k];const row=document.createElement('div');row.className='monthRow';row.innerHTML=`<span class="monthName">${MONTHS_RU[info.m]} ${info.y}</span><span class="monthRight"><span class="monthMeta">${info.count} импульсов</span><span class="monthTotal">${info.total} отжим.</span></span>`;monthsEl.appendChild(row);});
+  }
+
+  // log
+  const log=document.getElementById('log');log.innerHTML='';
+  if(!entries.length)log.innerHTML='<div class="empty">Пока пусто</div>';
+  else{[...entries].sort((a,b)=>new Date(b.ts)-new Date(a.ts)).forEach(e=>{const d=new Date(e.ts);const row=document.createElement('div');row.className='entry';row.innerHTML=`<span class="entry-left"><span class="entry-date">${fmtDate(d)}</span><span class="entry-time">${fmtTime(d)}</span></span><span class="entry-count">${e.count} отжим.</span>`;log.appendChild(row);});}
+
+  renderCalendar();
+}
+
+function load(){
+  try{const raw=localStorage.getItem(KEY);let p=raw?JSON.parse(raw):[];entries=p.map(e=>typeof e==='string'?{ts:e,count:1}:e);}catch(e){entries=[];}
+  const n=new Date();calY=n.getFullYear();calM=n.getMonth();
+  document.getElementById('mecho').textContent=MECHO_LINES[Math.floor(Math.random()*MECHO_LINES.length)];
+  render();
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(entries));}catch(e){console.error(e);}}
+
+function switchTab(which){
+  const pages={home:'pageHome',cal:'pageCal',stats:'pageStats'};
+  const tabs={home:'tabHome',cal:'tabCal',stats:'tabStats'};
+  Object.keys(pages).forEach(k=>document.getElementById(pages[k]).classList.toggle('active',k===which));
+  Object.keys(tabs).forEach(k=>document.getElementById(tabs[k]).classList.toggle('active',k===which));
+  document.getElementById('pageTitle').textContent=which==='home'?'Аура':(which==='cal'?'Календарь':'Статистика');
+  window.scrollTo(0,0);
+}
+document.getElementById('tabHome').addEventListener('click',()=>switchTab('home'));
+document.getElementById('tabCal').addEventListener('click',()=>switchTab('cal'));
+document.getElementById('tabStats').addEventListener('click',()=>switchTab('stats'));
+
+document.getElementById('calPrev').addEventListener('click',()=>{calM--;if(calM<0){calM=11;calY--;}renderCalendar();});
+document.getElementById('calNext').addEventListener('click',()=>{
+  const n=new Date();
+  // don't navigate past the current month
+  if(calY>n.getFullYear()||(calY===n.getFullYear()&&calM>=n.getMonth()))return;
+  calM++;if(calM>11){calM=0;calY++;}renderCalendar();
+});
+
+const overlay=document.getElementById('overlay');
+const numInput=document.getElementById('numInput');
+const presetsEl=document.getElementById('presets');
+PRESETS.forEach(p=>{const b=document.createElement('button');b.className='presetBtn';b.textContent=p;b.addEventListener('click',()=>{numInput.value=p;highlightPreset(p);});presetsEl.appendChild(b);});
+function highlightPreset(val){[...presetsEl.children].forEach(b=>b.classList.toggle('active',Number(b.textContent)===Number(val)));}
+function openSheet(){let last=parseInt(localStorage.getItem(LAST_KEY),10);if(!last||last<1)last=15;numInput.value=last;highlightPreset(last);overlay.classList.add('open');setTimeout(()=>numInput.focus(),50);}
+function closeSheet(){overlay.classList.remove('open');}
+document.getElementById('markBtn').addEventListener('click',openSheet);
+document.getElementById('sheetCancel').addEventListener('click',closeSheet);
+overlay.addEventListener('click',e=>{if(e.target===overlay)closeSheet();});
+document.getElementById('stepUp').addEventListener('click',()=>{numInput.value=Math.max(1,(parseInt(numInput.value,10)||0)+1);highlightPreset(numInput.value);});
+document.getElementById('stepDown').addEventListener('click',()=>{numInput.value=Math.max(1,(parseInt(numInput.value,10)||1)-1);highlightPreset(numInput.value);});
+numInput.addEventListener('input',()=>highlightPreset(numInput.value));
+document.getElementById('sheetSave').addEventListener('click',()=>{const count=Math.max(1,parseInt(numInput.value,10)||1);entries.push({ts:new Date().toISOString(),count});localStorage.setItem(LAST_KEY,String(count));closeSheet();render();save();});
+document.getElementById('undoBtn').addEventListener('click',()=>{if(!entries.length)return;let latestIdx=0;for(let i=1;i<entries.length;i++){if(new Date(entries[i].ts)>new Date(entries[latestIdx].ts))latestIdx=i;}entries.splice(latestIdx,1);render();save();});
+document.getElementById('clearBtn').addEventListener('click',()=>{if(!confirm('Удалить весь журнал отжиманий? Срывы в календаре останутся. Это необратимо.'))return;entries=[];render();save();});
+document.getElementById('slipBtn').addEventListener('click',markSlipToday);
+
+load();
+</script>
+</body>
+</html>
